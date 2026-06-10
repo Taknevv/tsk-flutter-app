@@ -1,0 +1,63 @@
+name: coil_optim_app
+description: TSK Coil Inspection Mobile App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.4.0
+  flutter_secure_storage: ^9.0.0
+  provider: ^6.0.5
+  path_provider: ^2.1.0
+  permission_handler: ^11.0.0
+  open_file: ^3.3.2
+  fl_chart: ^0.68.0
+  share_plus: ^7.2.2
+  firebase_core: ^2.15.0
+  firebase_messaging: ^14.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/icon.png
+    - assets/splash/splash.png
+
+# Custom app icon
+flutter_launcher_icons:
+  image_path: "assets/icon/icon.png"
+  android: true
+  ios: false
+  web:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    background_color: "#0A1628"
+    theme_color: "#1F4E79"
+  windows:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "assets/icon/icon.png"
+
+# Splash screen
+flutter_native_splash:
+  color: "#0A1628"
+  image: assets/splash/splash.png
+  android: true
+  ios: false
+  web: false
+  android_gravity: center
+  ios_content_mode: center
+  fullscreen: true

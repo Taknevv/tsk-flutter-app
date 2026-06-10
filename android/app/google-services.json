@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1068377150875",
+    "project_id": "tsk-coil-inspector",
+    "storage_bucket": "tsk-coil-inspector.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1068377150875:android:80e9886d6d4878506e3d3e",
+        "android_client_info": {
+          "package_name": "com.example.tsk_flutter_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0BEP4h1tDgbdHLYNMQGX-cydO384_928"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
