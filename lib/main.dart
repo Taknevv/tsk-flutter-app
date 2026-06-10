@@ -9,17 +9,54 @@ import 'package:share_plus/share_plus.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'user_management_screen.dart';
+import 'schedule_calendar_screen.dart';
+import 'audit_log_screen.dart';
+import 'live_oee_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  runApp(ChangeNotifierProvider(
-    create: (_) => AuthModel(),
-    child: const TskApp(),
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthModel()),
+        ChangeNotifierProvider(create: (_) => ThemeModel()),
+      ],
+      child: const TskApp(),
+    ),
+  );
 }
 
+// ---------- Theme Model ----------
+class ThemeModel extends ChangeNotifier {
+  bool _isDark = true;
+  bool get isDark => _isDark;
+
+  ThemeModel() {
+    _loadTheme();
+  }
+
+  void toggleTheme() {
+    _isDark = !_isDark;
+    _saveTheme();
+    notifyListeners();
+  }
+
+  Future<void> _loadTheme() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    _isDark = prefs.getBool('isDark') ?? true;
+    notifyListeners();
+  }
+
+  Future<void> _saveTheme() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    prefs.setBool('isDark', _isDark);
+  }
+}
+
+// ---------- Auth Model ----------
 class AuthModel extends ChangeNotifier {
   final storage = FlutterSecureStorage();
   String? token;
@@ -109,11 +146,15 @@ class AuthModel extends ChangeNotifier {
   }
 }
 
+// ---------- App ----------
 class TskApp extends StatelessWidget {
   const TskApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final themeModel = Provider.of<ThemeModel>(context);
+    final auth = Provider.of<AuthModel>(context);
+
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -125,54 +166,87 @@ class TskApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'TSK Coil Inspector',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        primaryColor: const Color(0xFF1F4E79),
-        scaffoldBackgroundColor: const Color(0xFF0A1628),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF0D1B2A),
-          elevation: 0,
-          centerTitle: true,
-          titleTextStyle: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+      theme: themeModel.isDark ? _darkTheme() : _lightTheme(),
+      home: auth.token == null
+          ? const LoginScreen()
+          : auth.role == null
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : const HomeScreen(),
+    );
+  }
+
+  ThemeData _darkTheme() {
+    return ThemeData.dark().copyWith(
+      primaryColor: const Color(0xFF1F4E79),
+      scaffoldBackgroundColor: const Color(0xFF0A1628),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF0D1B2A),
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
         ),
-        inputDecorationTheme: const InputDecorationTheme(
-          labelStyle: TextStyle(color: Colors.white70),
-          enabledBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: Colors.white30),
-          ),
-          focusedBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF1F4E79)),
-          ),
+      ),
+      inputDecorationTheme: const InputDecorationTheme(
+        labelStyle: TextStyle(color: Colors.white70),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: Colors.white30),
         ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1F4E79),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: Color(0xFF1F4E79)),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF1F4E79),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
-      home: Consumer<AuthModel>(
-        builder: (context, auth, _) {
-          if (auth.token == null) return const LoginScreen();
-          if (auth.role == null) {
-            return const Scaffold(
-                body: Center(child: CircularProgressIndicator()));
-          }
-          return const HomeScreen();
-        },
+    );
+  }
+
+  ThemeData _lightTheme() {
+    return ThemeData.light().copyWith(
+      primaryColor: const Color(0xFF1F4E79),
+      scaffoldBackgroundColor: Colors.white,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF1F4E79),
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      inputDecorationTheme: const InputDecorationTheme(
+        labelStyle: TextStyle(color: Colors.black87),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: Colors.grey),
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: Color(0xFF1F4E79)),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF1F4E79),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }
 }
 
-// ---------- Login Screen (unchanged, professional) ----------
+// ---------- Login Screen ----------
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
@@ -184,13 +258,13 @@ class LoginScreen extends StatelessWidget {
 
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF0A1628),
-              const Color(0xFF1A2A4A),
+              Color(0xFF0A1628),
+              Color(0xFF1A2A4A),
             ],
           ),
         ),
@@ -271,11 +345,11 @@ class LoginScreen extends StatelessWidget {
                       : const Text('Login', style: TextStyle(fontSize: 18)),
                 ),
                 const Spacer(),
-                Column(
+                const Column(
                   children: [
-                    const Divider(color: Colors.white24),
-                    const SizedBox(height: 16),
-                    const Text(
+                    Divider(color: Colors.white24),
+                    SizedBox(height: 16),
+                    Text(
                       'Coil Inspection & Workforce Optimization',
                       style: TextStyle(
                         fontSize: 12,
@@ -284,14 +358,14 @@ class LoginScreen extends StatelessWidget {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
+                    SizedBox(height: 8),
+                    Text(
                       'Predictive scheduling • Real‑time fatigue monitoring • AI‑driven insights',
                       style: TextStyle(fontSize: 11, color: Colors.white54),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
+                    SizedBox(height: 16),
+                    Text(
                       'Developed by MVV & MKS',
                       style: TextStyle(fontSize: 11, color: Colors.white38),
                     ),
@@ -321,6 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthModel>(context);
     final role = auth.role;
+    final themeModel = Provider.of<ThemeModel>(context);
 
     List<Widget> screens;
     List<Map<String, dynamic>> navItems;
@@ -332,6 +407,9 @@ class _HomeScreenState extends State<HomeScreen> {
         InspectionEntryScreen(),
         AISummaryScreen(),
         ExportScreen(),
+        ScheduleCalendarScreen(),
+        AuditLogScreen(),
+        LiveOeeScreen(),
       ];
       navItems = [
         {'icon': Icons.dashboard, 'label': 'Dash', 'index': 0},
@@ -339,6 +417,9 @@ class _HomeScreenState extends State<HomeScreen> {
         {'icon': Icons.assignment, 'label': 'Inspect', 'index': 2},
         {'icon': Icons.insights, 'label': 'AI', 'index': 3},
         {'icon': Icons.download, 'label': 'Export', 'index': 4},
+        {'icon': Icons.calendar_today, 'label': 'Schedule', 'index': 5},
+        {'icon': Icons.history, 'label': 'Audit', 'index': 6},
+        {'icon': Icons.speed, 'label': 'OEE', 'index': 7},
       ];
     } else if (role == 'cgl_admin' ||
         role == 'cal_admin' ||
@@ -348,17 +429,25 @@ class _HomeScreenState extends State<HomeScreen> {
         CoilEntryScreen(),
         InspectionEntryScreen(),
         AISummaryScreen(),
+        ScheduleCalendarScreen(),
+        LiveOeeScreen(),
       ];
       navItems = [
         {'icon': Icons.dashboard, 'label': 'Dash', 'index': 0},
         {'icon': Icons.add_circle, 'label': 'Coil', 'index': 1},
         {'icon': Icons.assignment, 'label': 'Inspect', 'index': 2},
         {'icon': Icons.insights, 'label': 'AI', 'index': 3},
+        {'icon': Icons.calendar_today, 'label': 'Schedule', 'index': 4},
+        {'icon': Icons.speed, 'label': 'OEE', 'index': 5},
       ];
     } else {
-      screens = const [InspectorDashboardScreen()];
+      screens = const [
+        InspectorDashboardScreen(),
+        ScheduleCalendarScreen(),
+      ];
       navItems = [
         {'icon': Icons.person, 'label': 'My Dash', 'index': 0},
+        {'icon': Icons.calendar_today, 'label': 'Schedule', 'index': 1},
       ];
     }
 
@@ -368,7 +457,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text('TSK – ${role ?? ''}'),
         actions: [
-          IconButton(onPressed: auth.logout, icon: const Icon(Icons.logout))
+          IconButton(
+            icon: Icon(themeModel.isDark ? Icons.light_mode : Icons.dark_mode),
+            onPressed: () => themeModel.toggleTheme(),
+          ),
+          IconButton(onPressed: auth.logout, icon: const Icon(Icons.logout)),
         ],
       ),
       body: Column(
@@ -376,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(child: screens[_selectedIndex]),
           Container(
             height: 56,
-            color: Colors.grey[900],
+            color: themeModel.isDark ? Colors.grey[900] : Colors.grey[300],
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: navItems.map((item) {
@@ -388,12 +481,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(item['icon'] as IconData,
-                          color: isSelected ? Colors.blue : Colors.white54),
+                          color: isSelected
+                              ? Colors.blue
+                              : (themeModel.isDark
+                                  ? Colors.white54
+                                  : Colors.black54)),
                       Text(item['label'] as String,
                           style: TextStyle(
                               fontSize: 12,
-                              color:
-                                  isSelected ? Colors.blue : Colors.white54)),
+                              color: isSelected
+                                  ? Colors.blue
+                                  : (themeModel.isDark
+                                      ? Colors.white54
+                                      : Colors.black54))),
                     ],
                   ),
                 );
@@ -406,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ---------- Loading Overlay Widget ----------
+// ---------- Loading Overlay ----------
 class LoadingOverlay extends StatelessWidget {
   final Widget child;
   final bool isLoading;
@@ -429,7 +529,7 @@ class LoadingOverlay extends StatelessWidget {
   }
 }
 
-// ---------- Dashboard Screen (unchanged, already professional) ----------
+// ---------- Dashboard Screen ----------
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -477,13 +577,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFF0A1628),
-              const Color(0xFF1A2A4A),
+              Color(0xFF0A1628),
+              Color(0xFF1A2A4A),
             ],
           ),
         ),
@@ -525,9 +625,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildCard(String title, String value, Color color) {
     return Card(
       elevation: 6,
-      shadowColor: color.withOpacity(0.5),
+      shadowColor: color.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: color.withOpacity(0.15),
+      color: color.withValues(alpha: 0.15),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
@@ -535,8 +635,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              color.withOpacity(0.2),
-              color.withOpacity(0.05),
+              color.withValues(alpha: 0.2),
+              color.withValues(alpha: 0.05),
             ],
           ),
         ),
@@ -561,7 +661,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-// ---------- Coil Entry Screen (unchanged) ----------
+// ---------- Add Coil Screen ----------
 class CoilEntryScreen extends StatefulWidget {
   const CoilEntryScreen({super.key});
 
@@ -721,7 +821,7 @@ class _CoilEntryScreenState extends State<CoilEntryScreen> {
   }
 }
 
-// ---------- Inspection Entry Screen (with defect types) ----------
+// ---------- Add Inspection Screen (with defect types) ----------
 class InspectionEntryScreen extends StatefulWidget {
   const InspectionEntryScreen({super.key});
 
@@ -740,7 +840,7 @@ class _InspectionEntryScreenState extends State<InspectionEntryScreen> {
   bool _isSubmitting = false;
 
   List<DefectType> _defectTypes = [];
-  List<Map<String, dynamic>> _selectedDefects = [];
+  final List<Map<String, dynamic>> _selectedDefects = [];
 
   @override
   void initState() {
@@ -906,7 +1006,7 @@ class _InspectionEntryScreenState extends State<InspectionEntryScreen> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<int>(
-                        value: defect['defectTypeId'],
+                        initialValue: defect['defectTypeId'],
                         items: _defectTypes
                             .map((dt) => DropdownMenuItem(
                                 value: dt.id, child: Text(dt.name)))
@@ -967,7 +1067,6 @@ class DefectType {
   final String name;
   final int severity;
   final String line;
-
   DefectType(
       {required this.id,
       required this.name,
@@ -975,7 +1074,7 @@ class DefectType {
       required this.line});
 }
 
-// ---------- AI Summary Screen (unchanged) ----------
+// ---------- AI Summary Screen ----------
 class AISummaryScreen extends StatefulWidget {
   const AISummaryScreen({super.key});
 
@@ -1109,17 +1208,16 @@ class _AISummaryScreenState extends State<AISummaryScreen> {
   }
 }
 
-// ---------- Export Screen (unchanged) ----------
+// ---------- Export Screen (Excel + PDF) ----------
 class ExportScreen extends StatelessWidget {
   const ExportScreen({super.key});
 
-  Future<void> _export(BuildContext context) async {
+  Future<void> _exportExcel(BuildContext context) async {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
-
     const storage = FlutterSecureStorage();
     final token = await storage.read(key: 'token');
     if (token == null) {
@@ -1147,13 +1245,13 @@ class ExportScreen extends StatelessWidget {
         final result = await OpenFile.open(outPath);
         if (result.type == ResultType.done) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('File saved and opened')),
+            const SnackBar(content: Text('Excel file saved and opened')),
           );
         } else {
           await Share.shareXFiles([XFile(outPath)],
               text: 'TSK Inspection Results');
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('File saved. Share sheet opened.')),
+            const SnackBar(content: Text('Excel saved. Share sheet opened.')),
           );
         }
       }
@@ -1165,18 +1263,79 @@ class ExportScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _exportPdf(BuildContext context) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    const storage = FlutterSecureStorage();
+    final token = await storage.read(key: 'token');
+    if (token == null) {
+      Navigator.pop(context);
+      return;
+    }
+    final dio = Dio(BaseOptions(
+      baseUrl: 'https://tsk-coil-processor.onrender.com',
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    ));
+    try {
+      final response = await dio.get(
+        '/export/pdf',
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+          responseType: ResponseType.bytes,
+        ),
+      );
+      Navigator.pop(context);
+      if (response.statusCode == 200) {
+        final docDir = await getApplicationDocumentsDirectory();
+        final outPath = '${docDir.path}/TSK_Report.pdf';
+        await File(outPath).writeAsBytes(response.data);
+        final result = await OpenFile.open(outPath);
+        if (result.type == ResultType.done) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('PDF report saved and opened')),
+          );
+        } else {
+          await Share.shareXFiles([XFile(outPath)],
+              text: 'TSK Inspection Report');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('PDF saved. Share sheet opened.')),
+          );
+        }
+      }
+    } catch (e) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF export failed: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: ElevatedButton(
-        onPressed: () => _export(context),
-        child: const Text('Download Full Excel Report'),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ElevatedButton(
+            onPressed: () => _exportExcel(context),
+            child: const Text('Download Excel Report'),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () => _exportPdf(context),
+            child: const Text('Download PDF Report'),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ---------- Inspector Dashboard (placeholder, can be improved later) ----------
+// ---------- Inspector Dashboard (with historical fatigue) ----------
 class InspectorDashboardScreen extends StatefulWidget {
   const InspectorDashboardScreen({super.key});
 
@@ -1186,17 +1345,18 @@ class InspectorDashboardScreen extends StatefulWidget {
 }
 
 class _InspectorDashboardScreenState extends State<InspectorDashboardScreen> {
-  List<FlSpot> _fatigueSpots = [];
+  List<FlSpot> _historySpots = [];
+  List<FlSpot> _predictionSpots = [];
   bool _loading = true;
   String _error = '';
 
   @override
   void initState() {
     super.initState();
-    _fetchInspectorData();
+    _fetchData();
   }
 
-  Future<void> _fetchInspectorData() async {
+  Future<void> _fetchData() async {
     setState(() => _loading = true);
     const storage = FlutterSecureStorage();
     final token = await storage.read(key: 'token');
@@ -1206,12 +1366,18 @@ class _InspectorDashboardScreenState extends State<InspectorDashboardScreen> {
     const baseUrl = 'https://tsk-coil-processor.onrender.com';
 
     try {
-      final fatigueUrl =
-          '$baseUrl/api/a4/fatigue_predict/inspector?inspector_id=${auth.inspectorId}';
-      final fatigueResp = await dio.get(fatigueUrl);
-      final fatigueData = fatigueResp.data as List;
+      final historyResp = await dio.get('$baseUrl/inspector/fatigue_history');
+      final predictionResp = await dio.get(
+          '$baseUrl/api/a4/fatigue_predict/inspector?inspector_id=${auth.inspectorId}');
+      final historyData = historyResp.data as List;
+      final predictionData = predictionResp.data as List;
       setState(() {
-        _fatigueSpots = fatigueData
+        _historySpots = historyData
+            .asMap()
+            .entries
+            .map((e) => FlSpot(e.key.toDouble(), e.value['fatigue'].toDouble()))
+            .toList();
+        _predictionSpots = predictionData
             .map((e) => FlSpot(e['hour'].toDouble(), e['fatigue'].toDouble()))
             .toList();
         _loading = false;
@@ -1231,25 +1397,36 @@ class _InspectorDashboardScreenState extends State<InspectorDashboardScreen> {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            'Your Fatigue Prediction (next 12 hours)',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 20),
+          const Text('Fatigue History (last 30 days)',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           SizedBox(
-            height: 200,
-            child: LineChart(LineChartData(
-              gridData: const FlGridData(show: true),
-              titlesData: const FlTitlesData(show: true),
-              borderData: FlBorderData(show: true),
-              lineBarsData: [
-                LineChartBarData(
-                    spots: _fatigueSpots, isCurved: true, color: Colors.red)
-              ],
-            )),
-          ),
+              height: 200,
+              child: LineChart(LineChartData(
+                lineBarsData: [
+                  LineChartBarData(
+                      spots: _historySpots, isCurved: false, color: Colors.blue)
+                ],
+                titlesData: const FlTitlesData(show: true),
+                gridData: const FlGridData(show: true),
+                borderData: FlBorderData(show: true),
+              ))),
+          const SizedBox(height: 30),
+          const Text('Fatigue Prediction (next 12 hours)',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          SizedBox(
+              height: 200,
+              child: LineChart(LineChartData(
+                lineBarsData: [
+                  LineChartBarData(
+                      spots: _predictionSpots,
+                      isCurved: true,
+                      color: Colors.red)
+                ],
+                titlesData: const FlTitlesData(show: true),
+                gridData: const FlGridData(show: true),
+                borderData: FlBorderData(show: true),
+              ))),
         ],
       ),
     );

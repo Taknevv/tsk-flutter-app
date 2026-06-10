@@ -121,7 +121,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   validator: (v) => v!.isEmpty ? "Required" : null,
                 ),
                 DropdownButtonFormField<String>(
-                  value: role,
+                  initialValue: role,
                   items: const [
                     DropdownMenuItem(
                         value: 'cgl_admin', child: Text('CGL Admin')),
@@ -137,7 +137,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 ),
                 if (role != 'inspector')
                   DropdownButtonFormField<String>(
-                    value: line,
+                    initialValue: line,
                     items: const [
                       DropdownMenuItem(value: 'CGL', child: Text('CGL')),
                       DropdownMenuItem(value: 'CAL', child: Text('CAL')),
@@ -239,8 +239,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading)
+    if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     return Scaffold(
       appBar: AppBar(title: const Text("User Management")),
       body: Column(
